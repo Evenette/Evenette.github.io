@@ -392,18 +392,52 @@ var TOPIC = "turtlesoup/v6/";
 var mq = null, role = null, myCode = "", myNick = "";
 var myStory = null, roomLog = [], revealed = false, roomBottom = "", roomTitle = "", hostName = "";
 var hostTimer = null, playerTimer = null, firstState = false, lastStateAt = 0;
+var mqSubs = [], reconnecting = false;
 
-function mqConnect(onOk, onFail){
-  if(mq && mq.connected){ onOk(); return; }
+function mqHandler(topic, pl){ try{ onMqMessage(topic, new TextDecoder().decode(pl)); }catch(e){} }
+function startConnect(onOk, onFail, tries){
   if(mq){ try{ mq.close(); }catch(e){} mq = null; }
   try{ mq = new MQLite(BROKER); }catch(e){ onFail && onFail("这个浏览器开不了长连接"); return; }
-  var fired = false;
-  mq.cb = function(topic, pl){ try{ onMqMessage(topic, new TextDecoder().decode(pl)); }catch(e){} };
-  mq.onopen = function(){ if(!fired){ fired = true; onOk(); } };
+  var done = false, tm = null, i;
+  mq.cb = mqHandler;
+  mq.onopen = function(){
+    if(done) return;
+    done = true; if(tm) clearTimeout(tm);
+    for(i=0;i<mqSubs.length;i++){ try{ mq.subscribe(mqSubs[i]); }catch(e){} }
+    if(role === "player") mqPub(TOPIC + myCode + "/p", {t:"hi", nick:myNick});
+    onOk && onOk();
+  };
+  mq.onclose = function(){
+    if(done){
+      if(role && !reconnecting){
+        reconnecting = true;
+        setTimeout(function(){ reconnecting = false; if(role) startConnect(function(){}, function(){}, 0); }, 1500);
+      }
+      return;
+    }
+    done = true; if(tm) clearTimeout(tm);
+    if(tries < 5){
+      setTimeout(function(){ startConnect(onOk, onFail, tries+1); }, 400);
+    }else{
+      onFail && onFail("连不上联机服务器，换个网络再试");
+    }
+  };
   mq.connect("ts_" + Math.random().toString(16).slice(2,10));
-  setTimeout(function(){ if(!fired && !(mq && mq.connected)){ fired = true; onFail && onFail("连不上联机服务器，换个网络再试"); } }, 9000);
+  tm = setTimeout(function(){
+    if(done) return;
+    done = true;
+    if(tries < 5){
+      startConnect(onOk, onFail, tries+1);
+    }else{
+      onFail && onFail("连不上联机服务器，换个网络再试");
+    }
+  }, 8000);
 }
-function mqSub(t){ if(mq) mq.subscribe(t); }
+function mqConnect(onOk, onFail){
+  if(mq && mq.connected){ onOk(); return; }
+  startConnect(onOk, onFail, 0);
+}
+function mqSub(t){ if(mqSubs.indexOf(t) < 0) mqSubs.push(t); if(mq) mq.subscribe(t); }
 function mqPub(t, o){ if(mq && mq.connected) mq.publish(t, JSON.stringify(o)); }
 function genCode(){
   var s = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", out = "";
@@ -432,7 +466,7 @@ function createRoom(){
   }else{
     story = PUZZLES[parseInt($("storyPick").value,10)];
   }
-  myNick = nick; myStory = story; role = "host"; myCode = genCode();
+  myNick = nick; myStory = story; role = "host"; myCode = genCode(); mqSubs = [];
   roomLog = []; revealed = false; roomBottom = ""; hostName = nick;
   $("hostMsg").innerHTML = '<div class="muted">正在建房…</div>';
   mqConnect(function(){
@@ -454,7 +488,7 @@ function joinRoom(){
   var nick = $("joinNick").value.trim(), code = $("joinCode").value.trim().toUpperCase();
   if(!nick){ $("joinMsg").innerHTML = '<div class="st-warning">先填昵称。</div>'; return; }
   if(code.length !== 6){ $("joinMsg").innerHTML = '<div class="st-warning">房间码是 6 位。</div>'; return; }
-  myNick = nick; myCode = code; role = "player";
+  myNick = nick; myCode = code; role = "player"; mqSubs = [];
   roomLog = []; revealed = false; firstState = false; lastStateAt = 0;
   $("joinMsg").innerHTML = '<div class="muted">正在连接…</div>';
   mqConnect(function(){
@@ -470,9 +504,8 @@ function joinRoom(){
       if(!firstState){
         $("joinMsg").innerHTML = '<div class="st-error">没有这个房间，检查一下房间码。</div>';
         if(playerTimer){ clearInterval(playerTimer); playerTimer = null; }
-        try{ mq.close(); }catch(e){} mq = null;
       }else{ $("joinMsg").innerHTML = ""; }
-    }, 6500);
+    }, 8000);
   }, function(err){ $("joinMsg").innerHTML = '<div class="st-error">'+esc(err)+'</div>'; });
 }
 function openRoom(){
@@ -548,8 +581,9 @@ function clearLog(){ roomLog = []; broadcast(); renderFeed(); }
 function leaveRoom(){
   if(hostTimer){ clearInterval(hostTimer); hostTimer = null; }
   if(playerTimer){ clearInterval(playerTimer); playerTimer = null; }
+  role = null; mqSubs = [];
   if(mq){ try{ mq.close(); }catch(e){} mq = null; }
-  role = null; myCode = ""; roomLog = []; revealed = false; firstState = false; roomTitle = "";
+  myCode = ""; roomLog = []; revealed = false; firstState = false; roomTitle = "";
   $("roomView").classList.add("hidden"); $("multiSetup").classList.remove("hidden");
   $("joinMsg").innerHTML = ""; $("hostMsg").innerHTML = "";
 }
