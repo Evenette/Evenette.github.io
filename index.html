@@ -125,6 +125,17 @@ body{background:#FFFFFF;color:#262730;font-family:"Source Sans Pro",-apple-syste
           <div><button class="st-btn" id="btnG">提交猜想</button></div>
 
           <div id="soloDone"></div>
+
+          <div class="expander" id="stuckBox">
+            <div class="h">😵 卡住了？点这里（要提示 / 看汤底）</div>
+            <div class="b">
+              <div id="hintText" class="muted">还一点头绪都没有的话，先点“给我一个提示”。</div>
+              <div style="margin-top:10px">
+                <button class="st-btn" id="btnHint">给我一个提示</button>
+                <button class="st-btn" id="btnGiveUp">直接揭晓汤底</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="c2">
           <div class="st-h4">记录</div>
@@ -223,6 +234,8 @@ body{background:#FFFFFF;color:#262730;font-family:"Source Sans Pro",-apple-syste
           </div>
         </div>
       </div>
+
+      <div class="muted" style="margin-top:8px">卡住了？让出题人点「揭晓汤底」，或者你直接在提问框问他“能揭晓汤底吗”。</div>
 
       <div class="st-h4">共享记录（所有人同步）</div>
       <div class="muted" id="roomOnline"></div>
@@ -331,6 +344,8 @@ function startPuzzle(){
   $("soloPick").classList.add("hidden");
   $("soloGame").classList.remove("hidden");
   $("soloDone").innerHTML = "";
+  $("hintText").className = "muted";
+  $("hintText").innerHTML = "还一点头绪都没有的话，先点“给我一个提示”。";
   renderSoloLog();
 }
 function renderSoloLog(){
@@ -371,6 +386,29 @@ function guessSolo(){
       '<div class="expander open"><div class="h">▾ 查看完整汤底</div><div class="b">'+esc(PUZZLES[solo.idx].bottom)+'</div></div>';
   }
   renderSoloLog();
+}
+function soloHint(){
+  if(solo.idx < 0) return;
+  var p = PUZZLES[solo.idx], hitMap = {}, i, k, miss = [];
+  for(i=0;i<solo.logs.length;i++){
+    if(solo.logs[i].type === "g"){ for(k=0;k<solo.logs[i].hits.length;k++){ hitMap[solo.logs[i].hits[k]] = 1; } }
+  }
+  for(i=0;i<p.keywords.length;i++){ if(!hitMap[p.keywords[i][0]]) miss.push(p.keywords[i][0]); }
+  var box = $("hintText");
+  box.className = "muted";
+  if(!miss.length){
+    box.innerHTML = '你其实已经把要点都摸到了，把猜想写完整提交一次就算通关。';
+    return;
+  }
+  var w = miss[0];
+  var mask = w.length <= 2 ? (w.charAt(0) + "？") : (w.charAt(0) + "？？" + w.charAt(w.length-1));
+  box.innerHTML = '还有 <b>' + miss.length + '</b> 个要点没提到。提示：其中一个要点是「<b>' + mask + '</b>」（共 ' + w.length + ' 个字），试着围绕它提一个是非问题。';
+}
+function soloGiveUp(){
+  if(solo.idx < 0) return;
+  var p = PUZZLES[solo.idx];
+  $("soloDone").innerHTML = '<div class="st-warning">你选择了直接看汤底，本局记为未通关。</div>' +
+    '<div class="expander open"><div class="h">▾ 完整汤底</div><div class="b">' + esc(p.bottom) + '</div></div>';
 }
 
 /* ===== 模式切换 ===== */
@@ -594,6 +632,8 @@ function resetAll(){
   solo = {idx:-1, started:false, logs:[], solved:false};
   $("soloPick").classList.remove("hidden"); $("soloGame").classList.add("hidden");
   $("soloDone").innerHTML = ""; $("qInput").value = ""; $("gInput").value = "";
+  $("hintText").className = "muted";
+  $("hintText").innerHTML = "还一点头绪都没有的话，先点“给我一个提示”。";
   renderSoloLog();
   leaveRoom();
 }
@@ -607,6 +647,8 @@ $("btnReset").addEventListener("click", resetAll);
 $("btnStart").addEventListener("click", startPuzzle);
 $("btnQ").addEventListener("click", askSolo);
 $("btnG").addEventListener("click", guessSolo);
+$("btnHint").addEventListener("click", soloHint);
+$("btnGiveUp").addEventListener("click", soloGiveUp);
 $("qInput").addEventListener("keydown", function(e){ if(e.key === "Enter") askSolo(); });
 $("gInput").addEventListener("keydown", function(e){ if(e.key === "Enter") guessSolo(); });
 Array.prototype.forEach.call(document.querySelectorAll('input[name="src"]'), function(r){ r.addEventListener("change", syncSource); });
