@@ -1,1 +1,600 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>海龟汤推理游戏</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:#FFFFFF;color:#262730;font-family:"Source Sans Pro",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.6}
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:302px;background:#F0F2F6;padding:18px 16px 40px;overflow-y:auto;z-index:30}
+.sidebar h2{font-size:20px;font-weight:700;margin:0 0 14px}
+.main{margin-left:302px;padding:38px 44px 80px;max-width:1200px}
+.menuBtn{display:none;position:fixed;top:10px;left:10px;z-index:40;background:#fff;border:1px solid rgba(49,51,63,.2);border-radius:8px;padding:6px 12px;font-size:15px;cursor:pointer}
+.st-title{font-size:40px;font-weight:700;margin:0 0 8px;line-height:1.25}
+.st-caption{color:#6E7781;font-size:14px;margin:0 0 18px}
+.st-sub{font-size:26px;font-weight:600;margin:26px 0 12px}
+.st-h3{font-size:22px;font-weight:600;margin:0 0 12px}
+.st-h4{font-size:18px;font-weight:600;margin:20px 0 8px}
+.st-level{font-size:14px;color:#6E7781;font-weight:400}
+.st-label{display:block;font-size:14px;color:#262730;margin:12px 0 4px}
+.st-select,.st-input,.st-area{width:100%;background:#fff;border:1px solid rgba(49,51,63,.2);border-radius:8px;padding:10px 12px;font-size:16px;font-family:inherit;color:#262730;outline:none}
+.st-area{min-height:84px;line-height:1.7;resize:vertical}
+.st-select{height:42px}
+.st-input:focus,.st-select:focus,.st-area:focus{border-color:#C8403F;box-shadow:0 0 0 1px #C8403F}
+.st-btn{display:inline-block;background:#FFFFFF;color:#262730;border:1px solid rgba(49,51,63,.2);border-radius:8px;padding:9px 18px;font-size:16px;font-family:inherit;cursor:pointer;margin-top:10px;white-space:nowrap}
+.st-btn:hover{border-color:#C8403F;color:#C8403F}
+.st-btn.primary{background:#C8403F;border-color:#C8403F;color:#fff}
+.st-btn.primary:hover{background:#B03636;border-color:#B03636;color:#fff}
+.st-btn.wide{display:block;width:100%;text-align:center}
+.st-info{background:#E7F2FB;color:#0B4C74;border-radius:8px;padding:12px 16px;font-size:15px;margin:6px 0 14px}
+.st-warning{background:#FFF6E0;color:#6B4E00;border-radius:8px;padding:12px 16px;font-size:15px;margin:12px 0}
+.st-success{background:#E8F6EC;color:#116329;border-radius:8px;padding:12px 16px;font-size:15px;margin:14px 0}
+.st-error{background:#FDECEA;color:#8A1F16;border-radius:8px;padding:10px 16px;font-size:15px;margin:12px 0}
+.st-divider{height:1px;background:rgba(49,51,63,.15);margin:16px 0}
+.radio{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}
+.radio.row2{flex-direction:row;gap:26px}
+.radio label{display:flex;align-items:center;gap:8px;font-size:16px;cursor:pointer}
+.radio input{accent-color:#C8403F;width:17px;height:17px}
+.story-box{background:#F6F8FA;border-left:5px solid #1F6FEB;padding:16px 20px;border-radius:6px;font-size:18px;line-height:1.8}
+.big-code{font-size:46px;font-weight:700;letter-spacing:10px;color:#1F6FEB;text-align:center;padding:10px 0}
+.ans-yes{color:#1A7F37;font-weight:700;font-size:19px}
+.ans-no{color:#CF222E;font-weight:700;font-size:19px}
+.ans-na{color:#6E7781;font-weight:700;font-size:19px}
+.entry{border:1px solid rgba(49,51,63,.2);border-radius:8px;padding:12px 16px;margin-bottom:10px;font-size:16px;background:#fff}
+.entry .meta{color:#6E7781;font-size:13px;margin-bottom:2px}
+.cols{display:flex;gap:34px;align-items:flex-start}
+.cols>.c1{flex:3;min-width:0}
+.cols>.c2{flex:2;min-width:0}
+.metrics{display:flex;gap:16px;margin:6px 0 16px}
+.metric .v{font-size:32px;font-weight:700;line-height:1.2}
+.metric .l{font-size:14px;color:#6E7781}
+.tabs{display:flex;gap:26px;border-bottom:1px solid rgba(49,51,63,.2);margin:6px 0 16px}
+.tabs .t{font-size:16px;color:#6E7781;padding:8px 0;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs .t.on{color:#C8403F;border-bottom-color:#C8403F}
+.expander{border:1px solid rgba(49,51,63,.2);border-radius:8px;margin:14px 0}
+.expander>.h{padding:10px 14px;font-size:15px;cursor:pointer;user-select:none}
+.expander>.b{padding:0 14px 14px;font-size:15px;border-top:1px solid rgba(49,51,63,.1);display:none}
+.expander.open>.b{display:block}
+.roomtop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.muted{color:#6E7781;font-size:13px}
+.hidden{display:none!important}
+@media (max-width:900px){
+  .sidebar{left:-320px;transition:left .2s;box-shadow:6px 0 18px rgba(0,0,0,.12)}
+  .sidebar.open{left:0}
+  .main{margin-left:0;padding:56px 18px 70px}
+  .menuBtn{display:block}
+  .cols{flex-direction:column;gap:8px}
+  .st-title{font-size:30px}
+  .big-code{font-size:34px;letter-spacing:6px}
+}
+</style>
+</head>
+<body>
+<button class="menuBtn" id="menuBtn">≡ 游戏设置</button>
+
+<aside class="sidebar" id="sidebar">
+  <h2>游戏设置</h2>
+  <div class="st-label">选择模式</div>
+  <div class="radio">
+    <label><input type="radio" name="mode" value="solo" checked>单人模式</label>
+    <label><input type="radio" name="mode" value="multi">多人房间</label>
+  </div>
+  <div class="st-divider"></div>
+  <div style="font-weight:600;font-size:15px;margin-bottom:6px">玩法说明</div>
+  <ul style="margin:0 0 0 18px;padding:0;font-size:15px;line-height:1.9">
+    <li>你只能看到<b>汤面</b>（故事表面）</li>
+    <li>通过提问还原<b>汤底</b>（真相）</li>
+    <li>提问只能用是 / 否 来回答</li>
+    <li>猜中足够多的关键要点就算通关</li>
+  </ul>
+  <div class="st-divider"></div>
+  <button class="st-btn wide" id="btnReset">重置本局</button>
+  <div style="margin-top:12px" class="muted">题库文件：turtle_soup.json</div>
+</aside>
+
+<main class="main">
+  <h1 class="st-title">🐢 海龟汤推理游戏</h1>
+  <p class="st-caption">Turtle Soup · 人工智能课程作业 —— 用最少的提问还原故事背后的真相</p>
+
+  <!-- ===== 单人模式 ===== -->
+  <section id="viewSolo">
+    <div class="st-sub">单人模式</div>
+
+    <div id="soloPick">
+      <div class="st-info">先选一道题。选中后才会显示汤面。</div>
+      <label class="st-label">选择故事标题</label>
+      <select class="st-select" id="soloSel"></select>
+      <button class="st-btn primary" id="btnStart">开始这道题</button>
+    </div>
+
+    <div id="soloGame" class="hidden">
+      <div class="st-h3" id="soloTitle"></div>
+      <div class="story-box" id="soloSurface"></div>
+      <div class="cols">
+        <div class="c1">
+          <div class="st-h4">提问区</div>
+          <label class="st-label">输入你的问题</label>
+          <input class="st-input" type="text" id="qInput" placeholder="例如：他以前在海上遇难过吗？" autocomplete="off">
+          <div><button class="st-btn primary" id="btnQ">提问</button></div>
+
+          <div class="st-h4">猜想区</div>
+          <label class="st-label">说说你的猜想（越接近汤底越好）</label>
+          <input class="st-input" type="text" id="gInput" placeholder="例如：他吃过同伴的肉，喝到真海龟汤才发现真相" autocomplete="off">
+          <div><button class="st-btn" id="btnG">提交猜想</button></div>
+
+          <div id="soloDone"></div>
+        </div>
+        <div class="c2">
+          <div class="st-h4">记录</div>
+          <div class="metrics">
+            <div class="metric"><div class="v" id="qCount">0</div><div class="l">提问次数</div></div>
+            <div class="metric"><div class="v" id="gCount">0</div><div class="l">猜想次数</div></div>
+          </div>
+          <div id="soloLog"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 多人房间 ===== -->
+  <section id="viewMulti" class="hidden">
+    <div class="st-sub">多人房间</div>
+
+    <div id="multiSetup">
+      <div class="tabs">
+        <div class="t on" id="tabHost">创建房间（出题人）</div>
+        <div class="t" id="tabPlayer">加入房间（玩家）</div>
+      </div>
+
+      <div id="paneHost">
+        <div class="st-h4" style="margin-top:6px">出题人录入故事后，不能参与问答</div>
+        <label class="st-label">出题人昵称</label>
+        <input class="st-input" type="text" id="hostNick" autocomplete="off">
+
+        <label class="st-label">题目来源</label>
+        <div class="radio row2">
+          <label><input type="radio" name="src" value="bank" checked>从题库选择</label>
+          <label><input type="radio" name="src" value="custom">自己编写</label>
+        </div>
+
+        <div id="bankBox">
+          <label class="st-label">选择题库故事</label>
+          <select class="st-select" id="storyPick"></select>
+          <label class="st-label">汤面预览</label>
+          <textarea class="st-area" id="surfacePreview" disabled></textarea>
+        </div>
+
+        <div id="customBox" class="hidden">
+          <label class="st-label">故事标题</label>
+          <input class="st-input" type="text" id="cTitle" value="我的海龟汤">
+          <label class="st-label">汤面（玩家能看到的部分）</label>
+          <textarea class="st-area" id="cSurface"></textarea>
+          <label class="st-label">汤底（真相，玩家不可见）</label>
+          <textarea class="st-area" id="cBottom"></textarea>
+          <label class="st-label">关键要点（用顿号分隔，例如：海难、同伴、吃人肉、味道不同）</label>
+          <textarea class="st-area" id="cKeywords"></textarea>
+        </div>
+
+        <div><button class="st-btn primary" id="btnCreateRoom">创建房间</button></div>
+        <div id="hostMsg"></div>
+      </div>
+
+      <div id="panePlayer" class="hidden">
+        <div class="st-h4" style="margin-top:6px">输入出题人给你的房间码</div>
+        <label class="st-label">你的昵称</label>
+        <input class="st-input" type="text" id="joinNick" autocomplete="off">
+        <label class="st-label">房间码</label>
+        <input class="st-input" type="text" id="joinCode" maxlength="6" autocomplete="off" style="letter-spacing:4px;text-transform:uppercase">
+        <div><button class="st-btn primary" id="btnJoinRoom">加入房间</button></div>
+        <div id="joinMsg"></div>
+      </div>
+    </div>
+
+    <div id="roomView" class="hidden">
+      <div class="roomtop">
+        <div class="big-code" id="roomCode">------</div>
+        <button class="st-btn" id="btnLeaveRoom">离开房间</button>
+      </div>
+      <div class="muted" id="roomHostLine"></div>
+      <div class="st-h3" id="roomTitle" style="margin-top:14px"></div>
+      <div class="story-box" id="roomSurface"></div>
+
+      <div id="hostBox" class="hidden">
+        <div class="st-warning">你是本局出题人，不能参与问答。你的任务是看进度、必要时给提示、最后揭晓汤底。</div>
+        <div>
+          <button class="st-btn primary" id="btnReveal">揭晓汤底</button>
+          <button class="st-btn" id="btnClear">清空记录</button>
+        </div>
+      </div>
+
+      <div id="playerBox" class="hidden">
+        <div class="cols" style="gap:26px">
+          <div class="c1">
+            <label class="st-label">提问</label>
+            <input class="st-input" type="text" id="roomAskInput" placeholder="例如：他以前出过海吗？" autocomplete="off">
+            <div><button class="st-btn primary" id="btnRoomAsk">发送提问</button></div>
+          </div>
+          <div class="c1">
+            <label class="st-label">猜想</label>
+            <input class="st-input" type="text" id="roomGuessInput" placeholder="说说你推理出的真相" autocomplete="off">
+            <div><button class="st-btn" id="btnRoomGuess">发送猜想</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="st-h4">共享记录（所有人同步）</div>
+      <div class="muted" id="roomOnline"></div>
+      <div id="roomFeed" style="margin-top:10px"></div>
+      <div id="roomBottom"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+var PUZZLES = [
+  {title:"海龟汤",level:"入门",
+   surface:"一个男人走进海边的小餐馆，点了一碗海龟汤。他只喝了一口，就放下勺子，走出餐馆，自杀了。为什么？",
+   bottom:"多年前他和同伴在海上遇难，几个人挤在救生艇上漂流。同伴死去后，船长说那是海龟肉，让他吃下去才有力气活命。他一直以为当年吃的是海龟。今天他第一次喝到真正的海龟汤，发现味道完全不同——他吃的其实是同伴的肉。他无法承受这个真相，选择自杀。",
+   keywords:[["海难","遇难","海上","漂流","沉船"],["救生艇","船","荒岛"],["同伴","朋友","伙伴","同行"],["吃人","吃了同伴","人肉","尸体"],["味道不同","味道不对","味道不一样"],["真相","明白了","意识到"],["自杀","内疚","崩溃"]]},
+  {title:"半根火柴",level:"入门",
+   surface:"沙漠里躺着一个男人，已经死了。他身边散落着半根火柴，身上没有伤，周围没有任何脚印。他是怎么死的？",
+   bottom:"他和一群人坐热气球穿越沙漠，气球漏气不断下坠。众人把行李全扔了还是不够，于是抽火柴决定谁跳下去。他抽到了半根，被同伴扔出了吊篮，摔死在沙漠里。",
+   keywords:[["热气球","气球"],["沙漠","下坠","降落","超重"],["抽签","火柴","抽"],["扔下去","跳下去","牺牲"],["同伴","其他人","一起"]]},
+  {title:"姐姐的葬礼",level:"入门",
+   surface:"姐妹俩去参加母亲的葬礼，妹妹在葬礼上遇见了一个陌生男人，一见钟情。葬礼结束后，那个男人却消失了。不久之后，妹妹杀死了自己的姐姐。为什么？",
+   bottom:"妹妹想再见到那个男人，她以为只要再办一次葬礼，那个男人就可能再次出现。而她能办葬礼的理由，只有姐姐的死。",
+   keywords:[["葬礼","丧礼"],["陌生男人","男人","一见钟情","喜欢"],["再见","再见到","想见他"],["姐姐","杀死姐姐"],["希望他出现","他会来","再次出现"]]},
+  {title:"电梯里的男人",level:"进阶",
+   surface:"一个男人住在12楼。每天早上他坐电梯到1楼去上班；晚上回家时，如果电梯里有人，或者当天下过雨，他就直接坐到12楼。如果电梯里没人、也没下雨，他只能坐到7楼，然后走楼梯上去。为什么？",
+   bottom:"他是个矮个子，只能够到7楼的按钮。有人时可以请别人帮忙按12楼；下雨天他带着伞，可以用伞尖按到12楼。",
+   keywords:[["矮","个子矮","够不到","太矮"],["按钮","够不着"],["雨伞","伞"],["请别人按","帮忙按"],["身高","高度"]]},
+  {title:"一杯水",level:"进阶",
+   surface:"一个男人走进酒吧，向酒保要了一杯水。酒保却突然掏出一把枪指着他。男人说了声谢谢，然后离开了。为什么？",
+   bottom:"男人打嗝不止，想喝水止嗝。酒保看出他是打嗝，故意拔枪吓他。男人被吓住，打嗝停了，于是道谢离开。",
+   keywords:[["打嗝","嗝"],["吓","惊吓","恐惧"],["止嗝","停止打嗝","治打嗝"],["枪","拔枪"],["道谢","谢谢"]]}
+];
+
+var PUNC = "，。！？、；：“”‘’（）《》【】…—,.!?;:\"'()[]{}<>~`@#$%^&*+-=/_\\| \t\r\n";
+function normalize(text){
+  var t = String(text).toLowerCase(), i;
+  for(i=0;i<PUNC.length;i++){ t = t.split(PUNC[i]).join(""); }
+  return t;
+}
+var NEG_MARKERS = ["不是","没有","不会","不需要","并非","不对","不是的"];
+var QUESTION_MARKERS = ["是不是","有没有","会不会","能不能","是否","要不要"];
+function answerQuestion(question, kwGroups){
+  var q = normalize(question);
+  if(!q) return {ans:"无关紧要", hits:[]};
+  var hitPoints = [], negative = false, i, k, w, idx, window, j, isQ, isNeg;
+  for(i=0;i<kwGroups.length;i++){
+    var group = kwGroups[i];
+    for(k=0;k<group.length;k++){
+      w = normalize(group[k]);
+      if(w && q.indexOf(w) > -1){
+        hitPoints.push(group[0]);
+        idx = q.indexOf(w);
+        window = q.substring(Math.max(0, idx-4), idx);
+        isQ = false; for(j=0;j<QUESTION_MARKERS.length;j++){ if(window.indexOf(QUESTION_MARKERS[j]) > -1){ isQ = true; break; } }
+        if(!isQ){
+          isNeg = false;
+          for(j=0;j<NEG_MARKERS.length;j++){ if(window.indexOf(NEG_MARKERS[j]) > -1){ isNeg = true; break; } }
+          if(isNeg) negative = true;
+        }
+        break;
+      }
+    }
+  }
+  if(!hitPoints.length) return {ans:"无关紧要", hits:[]};
+  return {ans: negative ? "否" : "是", hits: hitPoints};
+}
+function scoreGuess(guess, kwGroups){
+  var g = normalize(guess), hit = [], i, k;
+  for(i=0;i<kwGroups.length;i++){
+    var group = kwGroups[i];
+    for(k=0;k<group.length;k++){ var w = normalize(group[k]); if(w && g.indexOf(w) > -1){ hit.push(group[0]); break; } }
+  }
+  return {hits: hit, cov: hit.length / Math.max(1, kwGroups.length)};
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function $(id){ return document.getElementById(id); }
+function hhmmss(){ var d=new Date(),p=function(n){return (n<10?"0":"")+n;}; return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); }
+function parseKeywords(raw){
+  var s = String(raw||"").split("；").join("、").split(";").join("、").split(",").join("、");
+  var parts = s.split("、"), out = [], i;
+  for(i=0;i<parts.length;i++){ if(parts[i].trim()) out.push([parts[i].trim()]); }
+  return out;
+}
+function ansSpan(ans){
+  var cls = ans === "是" ? "ans-yes" : (ans === "否" ? "ans-no" : "ans-na");
+  return '<span class="'+cls+'">答：'+ans+'</span>';
+}
+
+/* ===== 单人 ===== */
+var solo = {idx:-1, started:false, logs:[], solved:false};
+function fillSelects(){
+  var html = "", i;
+  for(i=0;i<PUZZLES.length;i++){
+    html += '<option value="'+i+'">'+PUZZLES[i].title+'（'+PUZZLES[i].level+'）</option>';
+  }
+  $("soloSel").innerHTML = html;
+  $("storyPick").innerHTML = html;
+  $("surfacePreview").value = PUZZLES[0].surface;
+}
+function startPuzzle(){
+  var i = parseInt($("soloSel").value,10);
+  solo = {idx:i, started:true, logs:[], solved:false};
+  var p = PUZZLES[i];
+  $("soloTitle").innerHTML = esc(p.title) + '　<span class="st-level">'+esc(p.level)+'</span>';
+  $("soloSurface").textContent = p.surface;
+  $("soloPick").classList.add("hidden");
+  $("soloGame").classList.remove("hidden");
+  $("soloDone").innerHTML = "";
+  renderSoloLog();
+}
+function renderSoloLog(){
+  var qn = 0, gn = 0, i, it, html = "";
+  for(i=0;i<solo.logs.length;i++){ if(solo.logs[i].type === "q") qn++; else gn++; }
+  $("qCount").textContent = qn; $("gCount").textContent = gn;
+  for(i=solo.logs.length-1;i>=0;i--){
+    it = solo.logs[i];
+    html += '<div class="entry"><div class="meta">'+it.time+'</div>';
+    if(it.type === "q"){
+      html += '<div><b>问：</b>'+esc(it.text)+'</div><div style="margin-top:4px">'+ansSpan(it.answer)+'</div>';
+    }else{
+      html += '<div><b>猜：</b>'+esc(it.text)+'</div>';
+      html += '<div style="margin-top:4px">命中要点数：<b>'+it.hits.length+' / '+PUZZLES[solo.idx].keywords.length+'</b>　精确率：<b>'+it.answer+'</b></div>';
+      if(it.hits.length) html += '<div class="muted" style="margin-top:2px">命中：'+esc(it.hits.join("、"))+'</div>';
+    }
+    html += '</div>';
+  }
+  $("soloLog").innerHTML = html || '<div class="muted">还没有记录……</div>';
+}
+function askSolo(){
+  var v = $("qInput").value.trim();
+  if(!v || solo.idx < 0) return;
+  var r = answerQuestion(v, PUZZLES[solo.idx].keywords);
+  solo.logs.push({type:"q", text:v, answer:r.ans, hits:r.hits, time:hhmmss()});
+  $("qInput").value = "";
+  renderSoloLog();
+}
+function guessSolo(){
+  var v = $("gInput").value.trim();
+  if(!v || solo.idx < 0) return;
+  var r = scoreGuess(v, PUZZLES[solo.idx].keywords);
+  solo.logs.push({type:"g", text:v, answer:Math.round(r.cov*100)+"%", hits:r.hits, time:hhmmss()});
+  $("gInput").value = "";
+  if(r.cov >= 0.6 && !solo.solved){
+    solo.solved = true;
+    $("soloDone").innerHTML = '<div class="st-success">🎉 恭喜！你已经还原出故事的核心真相。</div>' +
+      '<div class="expander open"><div class="h">▾ 查看完整汤底</div><div class="b">'+esc(PUZZLES[solo.idx].bottom)+'</div></div>';
+  }
+  renderSoloLog();
+}
+
+/* ===== 模式切换 ===== */
+function currentMode(){
+  var rs = document.querySelectorAll('input[name="mode"]'), i;
+  for(i=0;i<rs.length;i++){ if(rs[i].checked) return rs[i].value; }
+  return "solo";
+}
+function syncMode(){
+  var m = currentMode();
+  $("viewSolo").classList.toggle("hidden", m !== "solo");
+  $("viewMulti").classList.toggle("hidden", m !== "multi");
+  $("sidebar").classList.remove("open");
+}
+
+/* ===== 多人：联机 ===== */
+var BROKER = "wss://broker.emqx.io:8084/mqtt";
+var TOPIC = "turtlesoup/v6/";
+var mq = null, role = null, myCode = "", myNick = "";
+var myStory = null, roomLog = [], revealed = false, roomBottom = "", roomTitle = "", hostName = "";
+var hostTimer = null, playerTimer = null, firstState = false, lastStateAt = 0;
+
+function mqConnect(onOk, onFail){
+  if(mq && mq.connected){ onOk(); return; }
+  if(mq){ try{ mq.close(); }catch(e){} mq = null; }
+  try{ mq = new MQLite(BROKER); }catch(e){ onFail && onFail("这个浏览器开不了长连接"); return; }
+  var fired = false;
+  mq.cb = function(topic, pl){ try{ onMqMessage(topic, new TextDecoder().decode(pl)); }catch(e){} };
+  mq.onopen = function(){ if(!fired){ fired = true; onOk(); } };
+  mq.connect("ts_" + Math.random().toString(16).slice(2,10));
+  setTimeout(function(){ if(!fired && !(mq && mq.connected)){ fired = true; onFail && onFail("连不上联机服务器，换个网络再试"); } }, 9000);
+}
+function mqSub(t){ if(mq) mq.subscribe(t); }
+function mqPub(t, o){ if(mq && mq.connected) mq.publish(t, JSON.stringify(o)); }
+function genCode(){
+  var s = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", out = "";
+  for(var i=0;i<6;i++) out += s[Math.floor(Math.random()*s.length)];
+  return out;
+}
+function syncSource(){
+  var rs = document.querySelectorAll('input[name="src"]'), v = "bank", i;
+  for(i=0;i<rs.length;i++){ if(rs[i].checked) v = rs[i].value; }
+  var custom = (v === "custom");
+  $("bankBox").classList.toggle("hidden", custom);
+  $("customBox").classList.toggle("hidden", !custom);
+}
+
+function createRoom(){
+  var nick = $("hostNick").value.trim();
+  if(!nick){ $("hostMsg").innerHTML = '<div class="st-error">先填出题人昵称。</div>'; return; }
+  var rs = document.querySelectorAll('input[name="src"]'), src = "bank", i;
+  for(i=0;i<rs.length;i++){ if(rs[i].checked) src = rs[i].value; }
+  var story;
+  if(src === "custom"){
+    var kws = parseKeywords($("cKeywords").value);
+    if(!$("cSurface").value.trim()){ $("hostMsg").innerHTML = '<div class="st-error">汤面不能为空。</div>'; return; }
+    if(!kws.length){ $("hostMsg").innerHTML = '<div class="st-error">至少要写一个关键要点，否则无法判断对不对。</div>'; return; }
+    story = {title:$("cTitle").value.trim() || "我的海龟汤", level:"自定义", surface:$("cSurface").value.trim(), bottom:$("cBottom").value.trim(), keywords:kws};
+  }else{
+    story = PUZZLES[parseInt($("storyPick").value,10)];
+  }
+  myNick = nick; myStory = story; role = "host"; myCode = genCode();
+  roomLog = []; revealed = false; roomBottom = ""; hostName = nick;
+  $("hostMsg").innerHTML = '<div class="muted">正在建房…</div>';
+  mqConnect(function(){
+    mqSub(TOPIC + myCode + "/q"); mqSub(TOPIC + myCode + "/g"); mqSub(TOPIC + myCode + "/p");
+    broadcast();
+    if(hostTimer) clearInterval(hostTimer);
+    hostTimer = setInterval(broadcast, 4000);
+    $("hostMsg").innerHTML = "";
+    openRoom();
+  }, function(err){ $("hostMsg").innerHTML = '<div class="st-error">'+esc(err)+'</div>'; });
+}
+function broadcast(){
+  if(role !== "host" || !mq || !mq.connected) return;
+  mqPub(TOPIC + myCode + "/c", {t:"state", title:myStory.title, surface:myStory.surface, log:roomLog,
+    revealed:revealed, bottom: revealed ? myStory.bottom : "", host:myNick, hb:Date.now()});
+  $("roomOnline").textContent = "房间码：" + myCode + "　｜　把房间码发给同学，他们用手机打开同一个网址就能加入";
+}
+function joinRoom(){
+  var nick = $("joinNick").value.trim(), code = $("joinCode").value.trim().toUpperCase();
+  if(!nick){ $("joinMsg").innerHTML = '<div class="st-warning">先填昵称。</div>'; return; }
+  if(code.length !== 6){ $("joinMsg").innerHTML = '<div class="st-warning">房间码是 6 位。</div>'; return; }
+  myNick = nick; myCode = code; role = "player";
+  roomLog = []; revealed = false; firstState = false; lastStateAt = 0;
+  $("joinMsg").innerHTML = '<div class="muted">正在连接…</div>';
+  mqConnect(function(){
+    mqSub(TOPIC + code + "/c");
+    mqPub(TOPIC + code + "/p", {t:"hi", nick:nick});
+    $("joinMsg").innerHTML = '<div class="muted">正在找房间…</div>';
+    if(playerTimer) clearInterval(playerTimer);
+    playerTimer = setInterval(function(){
+      mqPub(TOPIC + code + "/p", {t:"hi", nick:myNick});
+      if(firstState && Date.now() - lastStateAt > 18000){ $("roomOnline").textContent = "房间已关闭：出题人离线了。"; }
+    }, 4000);
+    setTimeout(function(){
+      if(!firstState){
+        $("joinMsg").innerHTML = '<div class="st-error">没有这个房间，检查一下房间码。</div>';
+        if(playerTimer){ clearInterval(playerTimer); playerTimer = null; }
+        try{ mq.close(); }catch(e){} mq = null;
+      }else{ $("joinMsg").innerHTML = ""; }
+    }, 6500);
+  }, function(err){ $("joinMsg").innerHTML = '<div class="st-error">'+esc(err)+'</div>'; });
+}
+function openRoom(){
+  var isHost = (role === "host");
+  $("roomCode").textContent = myCode;
+  $("roomHostLine").textContent = "出题人：" + (isHost ? myNick : (hostName || "对方"));
+  $("roomTitle").textContent = isHost ? myStory.title : (roomTitle || "正在同步…");
+  $("roomSurface").textContent = isHost ? myStory.surface : ($("roomSurface").textContent || "正在同步汤面…");
+  $("hostBox").classList.toggle("hidden", !isHost);
+  $("playerBox").classList.toggle("hidden", isHost);
+  $("multiSetup").classList.add("hidden");
+  $("roomView").classList.remove("hidden");
+  renderFeed(); renderBottom();
+}
+function onMqMessage(topic, payload){
+  var m; try{ m = JSON.parse(payload); }catch(e){ return; }
+  if(m.t === "state" && role === "player"){
+    firstState = true; lastStateAt = Date.now();
+    roomTitle = m.title; hostName = m.host || "对方";
+    $("roomTitle").textContent = m.title;
+    $("roomSurface").textContent = m.surface;
+    $("roomHostLine").textContent = "出题人：" + hostName;
+    roomLog = m.log || []; revealed = !!m.revealed; roomBottom = m.bottom || "";
+    $("roomOnline").textContent = "房间码：" + myCode + "　｜　自动同步中";
+    renderFeed(); renderBottom();
+  }else if(m.t === "hi" && role === "host"){ broadcast(); }
+  else if(m.t === "q" && role === "host"){
+    var r = answerQuestion(m.text, myStory.keywords);
+    roomLog.push({who:m.nick, type:"q", text:m.text, answer:r.ans, hits:r.hits, time:hhmmss()});
+    broadcast(); renderFeed();
+  }else if(m.t === "g" && role === "host"){
+    var s = scoreGuess(m.text, myStory.keywords);
+    roomLog.push({who:m.nick, type:"g", text:m.text, answer:Math.round(s.cov*100)+"%", hits:s.hits, total:myStory.keywords.length, time:hhmmss()});
+    broadcast(); renderFeed();
+  }
+}
+function renderFeed(){
+  var html = "", i, it, total = (myStory ? myStory.keywords.length : 0);
+  for(i=roomLog.length-1;i>=0;i--){
+    it = roomLog[i];
+    html += '<div class="entry"><div class="meta">'+esc(it.time||"")+'　'+esc(it.who||"")+'</div>';
+    if(it.type === "g"){
+      html += '<div><b>猜：</b>'+esc(it.text)+'</div>';
+      html += '<div style="margin-top:4px">命中要点数：<b>'+it.hits.length+' / '+(it.total||total||"?")+'</b>　精确率：<b>'+it.answer+'</b></div>';
+      if(it.hits.length) html += '<div class="muted" style="margin-top:2px">命中：'+esc(it.hits.join("、"))+'</div>';
+    }else{
+      html += '<div><b>问：</b>'+esc(it.text)+'</div><div style="margin-top:4px">'+ansSpan(it.answer)+'</div>';
+    }
+    html += '</div>';
+  }
+  $("roomFeed").innerHTML = html || '<div class="muted">还没有人提问……</div>';
+}
+function renderBottom(){
+  $("roomBottom").innerHTML = (revealed && roomBottom)
+    ? '<div class="st-h4">汤底</div><div class="story-box">'+esc(roomBottom)+'</div>' : "";
+}
+function roomAsk(){
+  var v = $("roomAskInput").value.trim();
+  if(!v) return;
+  if(!mq || !mq.connected){ $("roomOnline").textContent = "还没连上，稍等一下"; return; }
+  mqPub(TOPIC + myCode + "/q", {t:"q", nick:myNick, text:v});
+  $("roomAskInput").value = "";
+}
+function roomGuess(){
+  var v = $("roomGuessInput").value.trim();
+  if(!v) return;
+  if(!mq || !mq.connected){ $("roomOnline").textContent = "还没连上，稍等一下"; return; }
+  mqPub(TOPIC + myCode + "/g", {t:"g", nick:myNick, text:v});
+  $("roomGuessInput").value = "";
+}
+function revealBottom(){ revealed = true; roomBottom = myStory.bottom; broadcast(); renderBottom(); }
+function clearLog(){ roomLog = []; broadcast(); renderFeed(); }
+function leaveRoom(){
+  if(hostTimer){ clearInterval(hostTimer); hostTimer = null; }
+  if(playerTimer){ clearInterval(playerTimer); playerTimer = null; }
+  if(mq){ try{ mq.close(); }catch(e){} mq = null; }
+  role = null; myCode = ""; roomLog = []; revealed = false; firstState = false; roomTitle = "";
+  $("roomView").classList.add("hidden"); $("multiSetup").classList.remove("hidden");
+  $("joinMsg").innerHTML = ""; $("hostMsg").innerHTML = "";
+}
+function resetAll(){
+  solo = {idx:-1, started:false, logs:[], solved:false};
+  $("soloPick").classList.remove("hidden"); $("soloGame").classList.add("hidden");
+  $("soloDone").innerHTML = ""; $("qInput").value = ""; $("gInput").value = "";
+  renderSoloLog();
+  leaveRoom();
+}
+
+/* ===== 事件 ===== */
+fillSelects();
+renderSoloLog();
+$("menuBtn").addEventListener("click", function(){ $("sidebar").classList.toggle("open"); });
+Array.prototype.forEach.call(document.querySelectorAll('input[name="mode"]'), function(r){ r.addEventListener("change", syncMode); });
+$("btnReset").addEventListener("click", resetAll);
+$("btnStart").addEventListener("click", startPuzzle);
+$("btnQ").addEventListener("click", askSolo);
+$("btnG").addEventListener("click", guessSolo);
+$("qInput").addEventListener("keydown", function(e){ if(e.key === "Enter") askSolo(); });
+$("gInput").addEventListener("keydown", function(e){ if(e.key === "Enter") guessSolo(); });
+Array.prototype.forEach.call(document.querySelectorAll('input[name="src"]'), function(r){ r.addEventListener("change", syncSource); });
+$("storyPick").addEventListener("change", function(){ $("surfacePreview").value = PUZZLES[parseInt(this.value,10)].surface; });
+$("tabHost").addEventListener("click", function(){
+  $("tabHost").classList.add("on"); $("tabPlayer").classList.remove("on");
+  $("paneHost").classList.remove("hidden"); $("panePlayer").classList.add("hidden");
+});
+$("tabPlayer").addEventListener("click", function(){
+  $("tabPlayer").classList.add("on"); $("tabHost").classList.remove("on");
+  $("paneHost").classList.add("hidden"); $("panePlayer").classList.remove("hidden");
+});
+$("btnCreateRoom").addEventListener("click", createRoom);
+$("btnJoinRoom").addEventListener("click", joinRoom);
+$("btnLeaveRoom").addEventListener("click", leaveRoom);
+$("btnRoomAsk").addEventListener("click", roomAsk);
+$("btnRoomGuess").addEventListener("click", roomGuess);
+$("roomAskInput").addEventListener("keydown", function(e){ if(e.key === "Enter") roomAsk(); });
+$("roomGuessInput").addEventListener("keydown", function(e){ if(e.key === "Enter") roomGuess(); });
+$("btnReveal").addEventListener("click", revealBottom);
+$("btnClear").addEventListener("click", clearLog);
+Array.prototype.forEach.call(document.querySelectorAll(".expander>.h"), function(h){
+  h.addEventListener("click", function(){ h.parentNode.classList.toggle("open"); });
+});
+</script>
+<script src="lib-mqtt.js"></script>
+</body>
+</html>
