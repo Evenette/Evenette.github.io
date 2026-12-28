@@ -392,7 +392,7 @@ var TOPIC = "turtlesoup/v6/";
 var mq = null, role = null, myCode = "", myNick = "";
 var myStory = null, roomLog = [], revealed = false, roomBottom = "", roomTitle = "", hostName = "";
 var hostTimer = null, playerTimer = null, firstState = false, lastStateAt = 0;
-var mqSubs = [], reconnecting = false;
+var mqSubs = [], reconnecting = false, playersSeen = {};
 
 function mqHandler(topic, pl){ try{ onMqMessage(topic, new TextDecoder().decode(pl)); }catch(e){} }
 function startConnect(onOk, onFail, tries){
@@ -467,7 +467,7 @@ function createRoom(){
     story = PUZZLES[parseInt($("storyPick").value,10)];
   }
   myNick = nick; myStory = story; role = "host"; myCode = genCode(); mqSubs = [];
-  roomLog = []; revealed = false; roomBottom = ""; hostName = nick;
+  roomLog = []; revealed = false; roomBottom = ""; hostName = nick; playersSeen = {};
   $("hostMsg").innerHTML = '<div class="muted">正在建房…</div>';
   mqConnect(function(){
     mqSub(TOPIC + myCode + "/q"); mqSub(TOPIC + myCode + "/g"); mqSub(TOPIC + myCode + "/p");
@@ -482,7 +482,9 @@ function broadcast(){
   if(role !== "host" || !mq || !mq.connected) return;
   mqPub(TOPIC + myCode + "/c", {t:"state", title:myStory.title, surface:myStory.surface, log:roomLog,
     revealed:revealed, bottom: revealed ? myStory.bottom : "", host:myNick, hb:Date.now()});
-  $("roomOnline").textContent = "房间码：" + myCode + "　｜　把房间码发给同学，他们用手机打开同一个网址就能加入";
+  var n = 0, k;
+  for(k in playersSeen){ if(Date.now() - playersSeen[k] < 15000) n++; }
+  $("roomOnline").textContent = "房间码：" + myCode + "　｜　联机已连接，在线玩家：" + n + "　（出题人页面别关）";
 }
 function joinRoom(){
   var nick = $("joinNick").value.trim(), code = $("joinCode").value.trim().toUpperCase();
@@ -494,16 +496,15 @@ function joinRoom(){
   mqConnect(function(){
     mqSub(TOPIC + code + "/c");
     mqPub(TOPIC + code + "/p", {t:"hi", nick:nick});
-    $("joinMsg").innerHTML = '<div class="muted">正在找房间…</div>';
+    $("joinMsg").innerHTML = '<div class="muted">已连上服务器，正在找房间…</div>';
     if(playerTimer) clearInterval(playerTimer);
     playerTimer = setInterval(function(){
       mqPub(TOPIC + code + "/p", {t:"hi", nick:myNick});
-      if(firstState && Date.now() - lastStateAt > 18000){ $("roomOnline").textContent = "房间已关闭：出题人离线了。"; }
+      if(firstState && Date.now() - lastStateAt > 20000){ $("roomOnline").textContent = "出题人可能已经关掉页面了，房间断了。"; }
     }, 4000);
     setTimeout(function(){
       if(!firstState){
-        $("joinMsg").innerHTML = '<div class="st-error">没有这个房间，检查一下房间码。</div>';
-        if(playerTimer){ clearInterval(playerTimer); playerTimer = null; }
+        $("joinMsg").innerHTML = '<div class="st-warning">还没找到这个房间，程序会继续找。检查一下：房间码是不是 6 位、出题人页面是不是还开着。</div>';
       }else{ $("joinMsg").innerHTML = ""; }
     }, 8000);
   }, function(err){ $("joinMsg").innerHTML = '<div class="st-error">'+esc(err)+'</div>'; });
@@ -529,9 +530,11 @@ function onMqMessage(topic, payload){
     $("roomSurface").textContent = m.surface;
     $("roomHostLine").textContent = "出题人：" + hostName;
     roomLog = m.log || []; revealed = !!m.revealed; roomBottom = m.bottom || "";
-    $("roomOnline").textContent = "房间码：" + myCode + "　｜　自动同步中";
-    renderFeed(); renderBottom();
-  }else if(m.t === "hi" && role === "host"){ broadcast(); }
+    $("roomOnline").textContent = "房间码：" + myCode + "　｜　已连接出题人，自动同步中（他的页面别关）";
+    if($("joinMsg")) $("joinMsg").innerHTML = "";
+    if($("roomView").classList.contains("hidden")){ openRoom(); }
+    else { renderFeed(); renderBottom(); }
+  }else if(m.t === "hi" && role === "host"){ playersSeen[m.nick || "玩家"] = Date.now(); broadcast(); }
   else if(m.t === "q" && role === "host"){
     var r = answerQuestion(m.text, myStory.keywords);
     roomLog.push({who:m.nick, type:"q", text:m.text, answer:r.ans, hits:r.hits, time:hhmmss()});
